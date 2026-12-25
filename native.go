@@ -1,20 +1,19 @@
 package main
 
 /*
-#cgo LDFLAGS: -framework Accelerate -framework Security -framework CoreGraphics -framework ImageIO -lc++ -lz -lcurl -larchive
+#cgo LDFLAGS: -framework Accelerate -framework CoreGraphics -framework ImageIO -lc++ -lz -lcurl -larchive
 #include <stdlib.h>
 #include <tesseract/capi.h>
-#include <Security/Security.h>
 #include <ImageIO/ImageIO.h>
 #include <CoreGraphics/CoreGraphics.h>
 
 // Render a single receipt at a bounded resolution, respecting camera orientation.
-static int readPage(TessBaseAPI *api, const char *path, int pdf, int index) {
+static int readPage(const char *path, int pdf, int index, unsigned char **buf, int *width,int *height) {
  CFURLRef url=CFURLCreateFromFileSystemRepresentation(NULL,(const UInt8*)path,strlen(path),false);
  CGPDFDocumentRef doc=NULL;
  CGPDFPageRef page=NULL;
  CGImageRef image=NULL;
- int w=0,h=0,n=0;
+ int w=0,h=0,n=0; double scale=1;
  if(pdf){
    doc=CGPDFDocumentCreateWithURL(url);
    if(doc && CGPDFDocumentIsUnlocked(doc)){
@@ -22,7 +21,7 @@ static int readPage(TessBaseAPI *api, const char *path, int pdf, int index) {
      if(n<=10) page=CGPDFDocumentGetPage(doc,index);
      if(page){
        CGRect b=CGPDFPageGetBoxRect(page,kCGPDFMediaBox);
-       double scale=fmin(3,3400/fmax(b.size.width,b.size.height));
+       scale=fmin(300.0/72,4200/fmax(b.size.width,b.size.height));
        w=b.size.width*scale;h=b.size.height*scale;
        if(CGPDFPageGetRotationAngle(page)%180){int swap=w;w=h;h=swap;}
      }
@@ -42,7 +41,7 @@ static int readPage(TessBaseAPI *api, const char *path, int pdf, int index) {
  }
  CFRelease(url);
  int ok=0;
- if(w>0 && h>0 && w<=3401 && h<=3401){
+ if(w>0 && h>0 && w<=4201 && h<=4201){
    CGColorSpaceRef gray=CGColorSpaceCreateDeviceGray();
    CGContextRef ctx=CGBitmapContextCreate(NULL,w,h,8,w,gray,kCGImageAlphaNone);
    CGColorSpaceRelease(gray);
@@ -50,98 +49,65 @@ static int readPage(TessBaseAPI *api, const char *path, int pdf, int index) {
      CGRect r=CGRectMake(0,0,w,h);
      CGContextSetGrayFillColor(ctx,1,1);CGContextFillRect(ctx,r);
      if(page){
-       CGContextConcatCTM(ctx,CGPDFPageGetDrawingTransform(page,kCGPDFMediaBox,r,0,true));
+       CGContextScaleCTM(ctx,scale,scale);
+       CGContextConcatCTM(ctx,CGPDFPageGetDrawingTransform(page,kCGPDFMediaBox,CGRectMake(0,0,w/scale,h/scale),0,true));
        CGContextDrawPDFPage(ctx,page);
      }else CGContextDrawImage(ctx,r,image);
-     TessBaseAPISetImage(api,CGBitmapContextGetData(ctx),w,h,1,w);
-     ok=TessBaseAPIRecognize(api,NULL)==0;
+     *buf=malloc(w*h);
+     if(*buf){
+       memcpy(*buf,CGBitmapContextGetData(ctx),w*h);
+       *width=w;*height=h;ok=1;
+     }
      CGContextRelease(ctx);
    }
  }
  if(image) CGImageRelease(image);
  if(doc) CGPDFDocumentRelease(doc);
- return ok?n:0;
+ return ok?n:(n>0 && n<=10 ? -n : 0);
 }
 
-static int key(const char *account,const char *value,void **out,UInt32 *len){
- const char *service="id.notadinas.inference";
- SecKeychainItemRef item=NULL;
- OSStatus status=SecKeychainFindGenericPassword(NULL,strlen(service),service,strlen(account),account,len,out,&item);
- if(value){
-   if(status==errSecItemNotFound) status=SecKeychainAddGenericPassword(NULL,strlen(service),service,strlen(account),account,strlen(value),value,NULL);
-   else if(!status) status=SecKeychainItemModifyAttributesAndData(item,NULL,strlen(value),value);
- }
- if(item) CFRelease(item);
- return status;
-}
 */
 import "C"
 import (
-	"errors"
+	"image"
 	"path/filepath"
 	"strings"
 	"unsafe"
 )
 
-func secret(account, value string, save bool) (string, error) {
-	if dataFolder == "NotaDinasDev" {
-		account = "dev:" + account
+func renderPage(path string, index int) (*image.Gray, int) {
+	p := C.CString(path)
+	defer C.free(unsafe.Pointer(p))
+	var pdf, w, h C.int
+	var buf *C.uchar
+	if filepath.Ext(path) == ".pdf" {
+		pdf = 1
 	}
-	a := C.CString(account)
-	defer C.free(unsafe.Pointer(a))
-	var v *C.char
-	if save {
-		v = C.CString(value)
-		defer C.free(unsafe.Pointer(v))
+	n := int(C.readPage(p, pdf, C.int(index), &buf, &w, &h))
+	if buf == nil {
+		return nil, -n
 	}
-	var out unsafe.Pointer
-	var n C.UInt32
-	status := C.key(a, v, &out, &n)
-	if out != nil {
-		defer C.SecKeychainItemFreeContent(nil, out)
-	}
-	if status != 0 {
-		return "", errors.New("Keychain tidak dapat diakses. Masukkan kembali API key.")
-	}
-	return C.GoStringN((*C.char)(out), C.int(n)), nil
+	defer C.free(unsafe.Pointer(buf))
+	return &image.Gray{Pix: C.GoBytes(unsafe.Pointer(buf), w*h), Stride: int(w), Rect: image.Rect(0, 0, int(w), int(h))}, n
 }
-func recognize(dir, path string) (string, int) {
+
+func recognize(dir string, img *image.Gray) (string, int) {
 	api := C.TessBaseAPICreate()
 	defer C.TessBaseAPIDelete(api)
 	data := C.CString(dir)
 	langs := C.CString("ind+eng")
-	p := C.CString(path)
 	defer C.free(unsafe.Pointer(data))
 	defer C.free(unsafe.Pointer(langs))
-	defer C.free(unsafe.Pointer(p))
 	if C.TessBaseAPIInit3(api, data, langs) != 0 {
 		return "", 0
 	}
-	pdf := C.int(0)
-	if filepath.Ext(path) == ".pdf" {
-		pdf = 1
+	C.TessBaseAPISetPageSegMode(api, C.PSM_SINGLE_BLOCK)
+	C.TessBaseAPISetImage(api, (*C.uchar)(unsafe.Pointer(&img.Pix[0])), C.int(img.Rect.Dx()), C.int(img.Rect.Dy()), 1, C.int(img.Stride))
+	C.TessBaseAPISetSourceResolution(api, 300)
+	raw := C.TessBaseAPIGetUTF8Text(api)
+	if raw == nil {
+		return "", 0
 	}
-	var result []string
-	score := 100
-	for i := 1; ; i++ {
-		n := int(C.readPage(api, p, pdf, C.int(i)))
-		if n == 0 {
-			return "", 0
-		}
-		raw := C.TessBaseAPIGetUTF8Text(api)
-		if raw == nil {
-			return "", 0
-		}
-		t := strings.TrimSpace(C.GoString(raw))
-		C.TessDeleteText(raw)
-		if t == "" {
-			return "", 0
-		}
-		score = min(score, int(C.TessBaseAPIMeanTextConf(api)))
-		result = append(result, t)
-		if i >= n {
-			break
-		}
-	}
-	return strings.Join(result, "\n"), score
+	defer C.TessDeleteText(raw)
+	return strings.TrimSpace(C.GoString(raw)), int(C.TessBaseAPIMeanTextConf(api))
 }

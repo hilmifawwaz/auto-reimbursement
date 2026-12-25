@@ -20,11 +20,12 @@ func TestRules(t *testing.T) {
 		t.Fatal(a)
 	}
 	c.Receipts[0].Data.Date = "2026-03-04"
-	if a := analyze(c, 50000); len(a.Flags) != 2 {
+	if a := analyze(c, 50000); len(a.Flags) != 1 || !strings.Contains(a.Flags[0].Reason, "Batas per nota") || !strings.Contains(a.Flags[0].Title, "periode dinas") {
 		t.Fatal(a)
 	}
 	c.Receipts[0].State = "manual"
-	if a := analyze(c, 0); a.Total != 0 || len(a.Flags) != 0 || a.Missing != 1 {
+	c.Receipts[0].Data.Amount = 0
+	if a := analyze(c, 0); a.Total != 0 || len(a.Flags) != 2 || a.Missing != 1 {
 		t.Fatal(a)
 	}
 }
@@ -47,7 +48,7 @@ func TestProcessing(t *testing.T) {
 		t.Fatal(e)
 	}
 	s.picked["receipt"] = p
-	id, e := s.Create(Trip{Name: "TESTPRIVATE", From: "Yogyakarta", To: "Surabaya", Depart: "2026-03-01", Return: "2026-03-02", Claim: 55000}, []string{"receipt", "receipt"})
+	id, e := s.Create(Trip{Name: "TESTPRIVATE", From: "Yogyakarta", To: "Surabaya", Depart: "2026-03-01", Return: "2026-03-02", Claim: 55000}, []string{"receipt", "receipt"}, false, "")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -76,11 +77,11 @@ func TestProcessing(t *testing.T) {
 		return Analysis{}
 	}
 	a := wait()
-	if !strings.Contains(a.Claim.Receipts[0].Text, "55000") || a.Missing != 1 || len(a.Flags) != 1 {
+	if !strings.Contains(a.Claim.Receipts[0].Text, "55000") || a.Missing != 1 || len(a.Flags) != 3 {
 		t.Fatal(a)
 	}
-	if s.Update(id, 0, "review", Entry{}) == nil {
-		t.Fatal("premature review")
+	if s.Update(id, 0, "review", Entry{}) != nil {
+		t.Fatal("findings should not block review")
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
@@ -97,6 +98,13 @@ func TestProcessing(t *testing.T) {
 		t.Fatal(e)
 	}
 	a = wait()
+	if a.Consent != 1 {
+		t.Fatal("expected permission request before local inference")
+	}
+	if e = s.AIConsent(id, server.URL+"/v1", true); e != nil {
+		t.Fatal(e)
+	}
+	a = wait()
 	if a.Delta != 0 || a.Total != 55000 || len(a.Flags) != 1 {
 		t.Fatal(a)
 	}
@@ -105,7 +113,7 @@ func TestProcessing(t *testing.T) {
 		t.Fatal(e)
 	}
 	a = wait()
-	if a.Missing != 1 || a.Claim.Receipts[0].Text == "" {
+	if a.Total != 55000 || a.Claim.Receipts[0].Problem == "" || a.Claim.Receipts[0].Text == "" {
 		t.Fatal(a)
 	}
 	if e = s.Update(id, 0, "edit", Entry{Amount: 50000, Merchant: "KAI", Date: "2026-03-01"}); e != nil {

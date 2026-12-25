@@ -92,3 +92,18 @@ h1,p,b{overflow-wrap:anywhere}
 .cal-footer{border-top:1px solid #e6ece9;padding-top:9px;margin-top:9px;justify-content:space-between}
 .cal-footer button{font-size:13px;padding:5px 7px;color:#607770}
 .cal-footer button:last-child{color:#087458;font-weight:600}
+
+.subhead{margin-top:28px}
+.finding{margin-top:12px;padding:16px 18px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:12px;overflow-wrap:anywhere}
+.finding p{margin-top:4px;color:#862a2a}
+.finding .link{color:inherit;padding:0;margin-top:10px}
+.summary .row{margin:8px 0;font-size:19px}
+.summary h2{margin:0;overflow-wrap:anywhere}
+.summary small:last-child{margin-top:10px}
+.preview{max-height:280px;overflow:auto;margin-top:12px;background:#f3f6f4;text-align:center;border-radius:10px}
+.preview img{display:block;max-width:100%;margin:auto}
+.ai-choice{margin-top:18px;padding:15px;background:#f2f8f5;border:1px solid #d9e8e1;border-radius:12px}
+.ai-choice label{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14px}
+.ai-choice input{margin:0;width:17px;height:17px;flex-shrink:0;cursor:pointer}
+.ai-choice small{margin:7px 0 0 26px;overflow-wrap:anywhere}
+.ai-choice:has(:disabled) label{color:#607770;cursor:default}

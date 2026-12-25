@@ -68,7 +68,7 @@ func TestProviderRequests(t *testing.T) {
 	if saved.Provider != openCodeGo || saved.URL != openCodeURL {
 		t.Fatal(saved)
 	}
-	if _, err = infer(saved, "dummy", Trip{}, "nota", false); err != nil {
+	if _, err = s.infer(saved, "dummy", Trip{}, "nota", false, ""); err != nil {
 		t.Fatal(err)
 	}
 	if len(sessions) != 2 || sessions[0] == sessions[1] {

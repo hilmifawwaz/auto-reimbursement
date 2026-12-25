@@ -1,0 +1,9 @@
+{
+  "go.toolsEnvVars": {
+    "CGO_ENABLED": "1",
+    "CGO_CPPFLAGS": "-I/opt/homebrew/include",
+    "CGO_LDFLAGS": "-L/opt/homebrew/lib -ltesseract",
+    "TESSDATA_PREFIX": "/opt/homebrew/share/tessdata",
+    "MACOSX_DEPLOYMENT_TARGET": "26.0"
+  }
+}
