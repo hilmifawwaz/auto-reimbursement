@@ -36,7 +36,16 @@ Build memakai tanda tangan ad hoc. Gatekeeper dapat memblokir salinan dari peran
 
 ## Pemakaian
 
-1. Di **Pengaturan**, masukkan Base URL yang kompatibel dengan OpenAI (misalnya `http://localhost:11434/v1`), Model ID dan API key bila diperlukan. Server harus menerima POST ke `/chat/completions` dan menghasilkan JSON sesuai instruksi. Tes koneksi menggunakan pesan sintetis. Simpan pengaturan. Kosongkan URL, model dan key untuk mode manual.
+Pilih salah satu provider di **Pengaturan → Model AI**.
+
+| Provider | Base URL dan perilaku |
+| --- | --- |
+| OpenAI Compatible (default) | Isi URL server, misalnya `http://localhost:11434/v1`. Pengaturan lama tetap menggunakan provider ini. Kosongkan URL, model, dan API key untuk mode manual. |
+| OpenCode Go | URL otomatis terkunci ke `https://opencode.ai/inference/go/openai/v1`. Setiap permintaan menyertakan header `x-opencode-session` dengan awalan `ses_` dan 12 digit heksadesimal acak baru. |
+
+**OpenCode Go adalah layanan eksternal.** Pastikan perusahaan mengizinkan pengiriman teks nota dan data perjalanan ke layanan tersebut sebelum mengaktifkannya.
+
+1. Masukkan Model ID dan API key bila diperlukan. Kedua provider menggunakan POST ke `/chat/completions`. Pilih **Tes koneksi** untuk mengirim pesan sintetis, lalu simpan pengaturan.
 2. Bila ada kebijakan perusahaan, isi batas konsumsi per nota. Kosong berarti tanpa batas tetap. Perubahan batas juga mengubah tampilan temuan pengajuan lama.
 3. Pilih **Pengajuan baru**. Isi data perjalanan, tanggal inklusif dan nominal rupiah bulat. Pilih 1–100 file JPG, JPEG, PNG, HEIC atau PDF. Satu nota per file, maksimal 25 MB dan 10 halaman per PDF. Simpan untuk memulai antrean.
 4. Buka detail. Nota yang gagal, sedang diproses atau dikecualikan tidak masuk total. Salinan dengan isi file identik dalam pengajuan yang sama otomatis dikecualikan. Foto berbeda dari nota yang sama perlu diperiksa manual.

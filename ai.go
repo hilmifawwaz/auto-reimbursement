@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,7 +14,14 @@ import (
 	"time"
 )
 
+const (
+	openAICompatible = "openai-compatible"
+	openCodeGo       = "opencode-go"
+	openCodeURL      = "https://opencode.ai/inference/go/openai/v1"
+)
+
 type Config struct {
+	Provider   string
 	URL, Model string
 	HasKey     bool
 	Meal       int64
@@ -20,13 +29,24 @@ type Config struct {
 
 func (s *Service) Settings() Config {
 	var b string
-	var cfg Config
+	cfg := Config{Provider: openAICompatible}
 	if s.db.QueryRow("SELECT body FROM settings WHERE id=1").Scan(&b) == nil {
 		json.Unmarshal([]byte(b), &cfg)
+	}
+	if cfg.Provider == "" {
+		cfg.Provider = openAICompatible
 	}
 	return cfg
 }
 func (s *Service) Configure(cfg Config, key string, test bool) error {
+	switch cfg.Provider {
+	case "", openAICompatible:
+		cfg.Provider = openAICompatible
+	case openCodeGo:
+		cfg.URL = openCodeURL
+	default:
+		return errors.New("Provider AI tidak dikenal.")
+	}
 	cfg.URL = strings.TrimRight(strings.TrimSpace(cfg.URL), "/")
 	cfg.Model = strings.TrimSpace(cfg.Model)
 	u, e := url.Parse(cfg.URL)
@@ -44,7 +64,7 @@ func (s *Service) Configure(cfg Config, key string, test bool) error {
 		return errors.New("Batas konsumsi tidak valid.")
 	}
 	old := s.Settings()
-	cfg.HasKey = cfg.HasKey && old.HasKey && old.URL == cfg.URL
+	cfg.HasKey = cfg.HasKey && old.HasKey && old.URL == cfg.URL && old.Provider == cfg.Provider
 	if test {
 		_, e = infer(cfg, key, Trip{}, "", true)
 		return e
@@ -102,6 +122,11 @@ func infer(cfg Config, key string, t Trip, raw string, test bool) (Entry, error)
 		return d, errors.New("URL tidak valid.")
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if cfg.Provider == openCodeGo {
+		var session [6]byte
+		rand.Read(session[:])
+		req.Header.Set("x-opencode-session", "ses_"+hex.EncodeToString(session[:]))
+	}
 	if key != "" {
 		req.Header.Set("Authorization", "Bearer "+key)
 	}

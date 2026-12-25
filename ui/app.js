@@ -1,3 +1,5 @@
+import {dateField,mountCalendar} from './calendar.js'
+import {mountDropdown} from './dropdown.js'
 import {Call} from '/wails/runtime.js'
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const api=(name,...args)=>Call.ByName('main.Service.'+name,...args)
@@ -45,7 +47,7 @@ async function create(){
  <form><div class="grid"><section><h2>Informasi perjalanan</h2>
  <div class="fields"><div class="wide">${field('Name','Nama karyawan')}</div>
  ${field('From','Kota asal')}${field('To','Kota tujuan')}
- ${field('Depart','Tanggal berangkat','','date')}${field('Return','Tanggal pulang','','date')}
+ ${dateField('Depart','Tanggal berangkat')}${dateField('Return','Tanggal pulang')}
  <div class="wide">${field('Claim','Reimbursement yang diajukan (Rp)','','number',number)}<small id="amount"></small></div>
  <label class="wide">Catatan (opsional)<textarea name="Note" rows="2"></textarea></label></div></section>
  <section><h2>Nota pengeluaran</h2><p>Satu nota per file, maksimal 25 MB. PDF hingga 10 halaman.</p>
@@ -53,7 +55,8 @@ async function create(){
  <div class="notice">${cfg.URL?'Teks OCR dan rute perjalanan akan dikirim ke '+safe(cfg.URL):'OCR berjalan di Mac ini. AI belum diatur, jadi hasil perlu dilengkapi manual.'}</div></section></div>
  <div class="actions"><button type="button" id="cancel">Batal</button><button class="primary">Simpan & proses →</button></div></form>`
  const form=$('form'),f=form.elements
- f.Depart.onchange=()=>f.Return.min=f.Depart.value
+ mountCalendar(f.Depart)
+ mountCalendar(f.Return,'',f.Depart)
  f.Claim.oninput=()=>$('#amount').textContent=money(+f.Claim.value)
  function draw(){
  $('#files').innerHTML=files.map((x,i)=>`<div class="row line">${safe(x.Name)}<button type="button" class="link" aria-label="Hapus file" data-i="${i}">✕</button></div>`).join('')
@@ -70,19 +73,40 @@ async function create(){
 async function settings(){
  const v=page('settings'),cfg=await api('Settings');if(v!==version)return
  main.innerHTML=`<div class="narrow"><h1>Pengaturan</h1><form><section><h2>Model AI</h2>
- <p>Gunakan server kompatibel OpenAI. Kosongkan URL dan model untuk mode manual.</p>
- <div class="fields" style="margin-top:16px"><div class="wide">${field('URL','Base URL',cfg.URL,'url','placeholder="http://localhost:11434/v1"')}</div>
+ <p>Untuk mode manual, pilih OpenAI Compatible lalu kosongkan URL, model, dan API key.</p>
+ <div class="fields" style="margin-top:16px">
+ <div class="choice wide"><label>Provider</label><input type="hidden" name="Provider"></div>
+ <div class="wide">${field('URL','Base URL',cfg.URL,'url','placeholder="http://localhost:11434/v1"')}</div>
  ${field('Model','Model ID',cfg.Model,'text','placeholder="qwen3:8b"')}
  ${field('key','API key (opsional)','','password','autocomplete="new-password"')}</div>
- ${cfg.HasKey?'<label><input type="checkbox" name="reuse" checked> Gunakan key tersimpan untuk URL yang sama</label>':''}
- <div class="notice">Setelah disimpan, teks OCR, kota dan tanggal perjalanan dikirim ke server ini untuk analisis. Teks nota dapat berisi data pribadi. Gunakan localhost untuk pemrosesan di Mac ini atau HTTPS untuk server perusahaan.</div>
+ ${cfg.HasKey?'<label><input type="checkbox" name="reuse" checked> Gunakan key tersimpan untuk provider dan URL yang sama</label>':''}
+ <div class="notice">Setelah disimpan, teks OCR, kota dan tanggal perjalanan dikirim ke server ini untuk analisis. Teks nota dapat berisi data pribadi. Gunakan localhost untuk pemrosesan di Mac ini. OpenCode Go mengirim data ke layanan eksternal opencode.ai.</div>
  <div class="actions"><button type="button" id="test">Tes koneksi</button></div></section>
  <section><h2>Aturan pemeriksaan</h2>${field('Meal','Batas konsumsi per nota (Rp)',cfg.Meal||'','number','min="0" max="999999999999"')}<small>Kosongkan untuk menonaktifkan batas. Berlaku juga saat membuka pengajuan lama.</small></section>
  <div class="actions"><button class="primary">Simpan pengaturan</button></div></form></div>`
  const f=$('form')
+ const {Provider,URL,Model,key,reuse}=f.elements
+ const goURL='https://opencode.ai/inference/go/openai/v1'
+ let customURL=cfg.Provider==='opencode-go'?'':cfg.URL
+ function showProvider(){
+ const isGo=Provider.value==='opencode-go'
+ URL.value=isGo?goURL:customURL
+ URL.readOnly=isGo
+ Model.placeholder=isGo?'Model ID OpenCode Go':'qwen3:8b'
+ if(reuse)reuse.parentElement.hidden=Provider.value!==cfg.Provider
+ }
+ Provider.value=cfg.Provider||'openai-compatible'
+ mountDropdown(Provider,[['openai-compatible','OpenAI Compatible'],['opencode-go','OpenCode Go']])
+ showProvider()
+ Provider.onchange=()=>{
+ if(!URL.readOnly)customURL=URL.value
+ key.value=''
+ Model.value=Provider.value===cfg.Provider?cfg.Model:''
+ showProvider()
+ }
  async function send(test,b){
- const {URL,Model,Meal,key,reuse}=values(f);b.disabled=true
- try{await api('Configure',{URL,Model,Meal:+Meal,HasKey:!!reuse},key,test)
+ const {Provider,URL,Model,Meal,key,reuse}=values(f);b.disabled=true
+ try{await api('Configure',{Provider,URL,Model,Meal:+Meal,HasKey:!!reuse&&Provider===cfg.Provider},key,test)
  if(version===v){if(!test)await settings();notify(test?'Model merespons tes koneksi.':'Pengaturan disimpan.')}}
  finally{b.disabled=false}
  }
@@ -119,14 +143,17 @@ function inspect(c,i){
  <button id="open">Lihat nota asli ↗</button>
  ${r.Problem?`<div class="notice">${safe(r.Problem)}</div>`:''}
  <details><summary>Teks OCR · skor ${r.Score}/100</summary><pre>${safe(r.Text)}</pre></details>
- <form><div class="fields">${field('Merchant','Merchant',d.Merchant)}${field('Date','Tanggal transaksi',d.Date,'date')}
+ <form><div class="fields">${field('Merchant','Merchant',d.Merchant)}${dateField('Date','Tanggal transaksi')}
  ${field('Amount','Total (Rp)',d.Amount||'','number',number)}
- <label>Kategori<select name="Category">${['Konsumsi','Transportasi','Penginapan','Lainnya'].map(x=>`<option ${x===(d.Category||'Lainnya')?'selected':''}>${x}</option>`).join('')}</select></label>
+ <div class="choice"><label>Kategori</label><input type="hidden" name="Category" value="${safe(d.Category||'Lainnya')}"></div>
  <div class="wide">${field('Location','Lokasi',d.Location,'text','')}</div>
  <label class="wide">Rincian barang<textarea name="Items">${safe(d.Items)}</textarea></label>
  <label class="wide">Hal yang perlu diperhatikan<textarea name="Concern">${safe(d.Concern)}</textarea></label></div>
  <div class="actions"><button type="button" id="toggle">${r.Excluded?'Sertakan':'Kecualikan'}</button>
  ${r.Excluded?'':`<button type="button" id="retry">${r.Text?'Jalankan AI':'Ulangi OCR'}</button><button class="primary">Simpan koreksi</button>`}</div></form>`
+ mountCalendar(modal.querySelector('[name="Date"]'),d.Date)
+ const categories=['Konsumsi','Transportasi','Penginapan','Lainnya']
+ mountDropdown(modal.querySelector('[name="Category"]'),categories.map(x=>[x,x]))
  modal.showModal()
  $('#close').onclick=()=>modal.close()
  $('#open').onclick=()=>api('Open',c.ID,i)

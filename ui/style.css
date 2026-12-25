@@ -6,7 +6,7 @@ nav,main{max-width:1140px;margin:auto;padding:0 36px}
 nav,nav strong,.row,.actions{display:flex;align-items:center;gap:12px}
 nav{height:76px}
 nav strong{font-size:20px;letter-spacing:-.7px;margin-right:28px}
-button,input,textarea,select{font:inherit;border-radius:9px}
+button,input,textarea{font:inherit;border-radius:9px}
 button{border:1px solid #ccd9d4;background:white;color:#21473e;cursor:pointer;font-weight:550;padding:10px 16px}
 button:hover{filter:brightness(.95)}
 button:disabled{opacity:.5;cursor:wait}
@@ -27,7 +27,7 @@ section,.grid,.cards,.actions{margin-top:20px}
 .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
 .fields .wide{grid-column:1/-1}
 label{display:block;font-size:13px;font-weight:550}
-input,textarea,select{width:100%;margin-top:6px;padding:11px;border:1px solid #cedbd5;color:#173a32;background:white;font-weight:400;font-size:14px;min-height:44px}
+input,textarea,.choice-trigger{width:100%;margin-top:6px;padding:11px;border:1px solid #cedbd5;color:#173a32;background:white;font-weight:400;font-size:14px;min-height:44px}
 textarea{resize:vertical}
 :focus-visible{outline:2px solid #35ab89;outline-offset:1px}
 input[type=checkbox]{width:auto;min-height:0}
@@ -57,3 +57,38 @@ summary{cursor:pointer;margin:14px 0}
 #toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#163c35;color:white;padding:14px 20px;border-radius:12px;z-index:9}
 .narrow{max-width:730px;margin:auto}
 h1,p,b{overflow-wrap:anywhere}
+
+.choice{position:relative;min-width:0}
+.choice-trigger{display:flex;align-items:center;justify-content:space-between;text-align:left;transition:border-color .15s,box-shadow .15s}
+.choice-trigger svg{color:#53746a;transition:transform .16s}
+.choice-trigger:hover{filter:none;border-color:#8bb5a7}
+.choice-trigger[aria-expanded=true]{border-color:#087458;box-shadow:0 0 0 3px #08745818;outline:none}
+.choice-trigger[aria-expanded=true] svg{transform:rotate(180deg);color:#087458}
+.choice-list{position:absolute;inset:calc(100% + 6px) 0 auto;z-index:5;padding:5px;background:#fff;border:1px solid #d8e4de;border-radius:12px;box-shadow:0 8px 24px #143d3021,0 2px 5px #143d300a}
+.choice-list.above{inset:auto 0 calc(100% - 19px)}
+.choice-list [role=option]{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:7px;cursor:pointer;color:#21473e}
+.choice-list [aria-selected=true]{color:#087458;font-weight:600}
+.choice-list [aria-selected=true]::after{content:"";width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:6px}
+.choice-list .active{background:#e9f6f0}
+
+.date-field{position:relative;min-width:0}
+.date-field input{padding-right:42px;font-variant-numeric:tabular-nums}
+.date-field input[aria-expanded=true]{border-color:#087458;box-shadow:0 0 0 3px #08745818;outline:none}
+.date-icon{position:absolute;right:4px;bottom:4px;width:37px;height:37px;display:grid;place-items:center;border:0;padding:0;color:#53746a}
+.date-icon:hover,.date-field:focus-within .date-icon{color:#087458}
+.calendar{position:fixed;inset:auto;margin:0;padding:14px;width:302px;border:1px solid #d8e4de;border-radius:15px;box-shadow:0 10px 32px #143d3021,0 2px 5px #143d300a;background:#fff;color:#193931}
+.calendar button{border:0;padding:0;font-weight:450;background:transparent}
+.cal-header,.cal-footer{display:flex;align-items:center;gap:5px}
+.cal-header strong{font-size:16px;letter-spacing:-.35px;margin-right:auto;padding-left:6px}
+.cal-header button{height:31px;width:31px;font-size:23px;line-height:1;background:#f2f7f4}
+.cal-week,.calendar [role=row]{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
+.cal-week{margin:13px 0 6px;color:#688077;font-size:11px;font-weight:600}
+.calendar [role=gridcell]{position:relative;width:35px;height:34px;margin:1px 0;font-variant-numeric:tabular-nums}
+.calendar .outside{color:#8a9f98}
+.calendar button:disabled{opacity:.3;cursor:default}
+.calendar button:enabled:hover,.calendar [role=gridcell][id]{background:#e6f5ee;color:#08654e;filter:none}
+.calendar [role=gridcell][aria-selected=true]{background:#087458;color:white;font-weight:600}
+.calendar [aria-current=date]::after{content:"";position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}
+.cal-footer{border-top:1px solid #e6ece9;padding-top:9px;margin-top:9px;justify-content:space-between}
+.cal-footer button{font-size:13px;padding:5px 7px;color:#607770}
+.cal-footer button:last-child{color:#087458;font-weight:600}
