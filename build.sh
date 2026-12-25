@@ -25,6 +25,7 @@ export TESSDATA_PREFIX="$prefix/share/tessdata"
 if [[ $mode == test ]]; then go test -ldflags="-extldflags=-mmacosx-version-min=26.0" ./...; exit; fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/tessdata"
 cp "$TESSDATA_PREFIX"/{ind.traineddata,eng.traineddata,LICENSE} "$app/Contents/Resources/tessdata/"
+cp assets/Notadin.icns "$app/Contents/Resources/"
 cp Info.plist "$app/Contents/"
 if [[ $mode == dev ]]; then
   plutil -replace CFBundleIdentifier -string id.notadin.desktop.dev "$app/Contents/Info.plist"

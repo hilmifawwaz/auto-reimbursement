@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Notadin</string>
+<key>CFBundleIconFile</key><string>Notadin.icns</string>
 <key>CFBundleExecutable</key><string>Notadin</string>
 <key>CFBundleIdentifier</key><string>id.notadin.desktop</string>
 <key>CFBundlePackageType</key><string>APPL</string>

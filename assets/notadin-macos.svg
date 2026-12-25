@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#206357"/>
+      <stop offset="1" stop-color="#103D36"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0" stop-color="#F1FFF8"/>
+      <stop offset="1" stop-color="#B3EFD3"/>
+    </linearGradient>
+  </defs>
+  <rect x="80" y="80" width="864" height="864" rx="196" fill="url(#tile)"/>
+  <rect x="391" y="249" width="352" height="482" rx="35" fill="#429D8B" transform="rotate(12 567 490)"/>
+  <path d="M304 233 H614 Q650 233 650 269 V747 Q650 759 639 753 L587 720 Q581 716 575 720 L526 753 Q519 758 512 753 L463 720 Q457 716 451 720 L402 753 Q395 758 388 753 L339 720 Q333 716 327 720 L279 751 Q268 758 268 745 V269 Q268 233 304 233 Z" fill="url(#paper)"/>
+  <rect x="305" y="252" width="308" height="12" rx="6" fill="#F1FFF8"/>
+  <rect x="400" y="393" width="184" height="43" rx="16" fill="#13473F"/>
+  <rect x="334" y="489" width="250" height="61" rx="18" fill="#13473F"/>
+</svg>
