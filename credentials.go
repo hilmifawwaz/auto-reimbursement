@@ -93,6 +93,7 @@ func (s *Service) keyCipher(create bool) (cipher.AEAD, error) {
 	return cipher.NewGCMWithRandomNonce(block)
 }
 
+// The v1 authentication context must stay byte-identical across app renames.
 func (cfg Config) keyContext() []byte {
 	return []byte("notadinas:api:v1\x00" + cfg.Provider + "\x00" + cfg.URL)
 }

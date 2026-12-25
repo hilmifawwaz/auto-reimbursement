@@ -58,7 +58,29 @@ type Service struct {
 	wake      chan struct{}
 }
 
-var dataFolder = "Nota Dinas"
+var dataFolder = "Notadin"
+
+// Keep existing installations on their original database and master key.
+func dataDir(root, folder string) (string, error) {
+	dir := filepath.Join(root, folder)
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		return dir, err
+	}
+	var legacy string
+	switch folder {
+	case "Notadin":
+		legacy = "Nota Dinas"
+	case "NotadinDev":
+		legacy = "NotaDinasDev"
+	default:
+		return dir, nil
+	}
+	old := filepath.Join(root, legacy)
+	if _, err := os.Stat(filepath.Join(old, "data.sqlite")); !os.IsNotExist(err) {
+		return old, err
+	}
+	return dir, nil
+}
 
 func start() (*Service, error) {
 	home, e := os.UserHomeDir()
@@ -69,7 +91,11 @@ func start() (*Service, error) {
 	if e != nil {
 		return nil, e
 	}
-	s, e := newStore(filepath.Join(home, "Library", "Application Support", dataFolder))
+	dir, e := dataDir(filepath.Join(home, "Library", "Application Support"), dataFolder)
+	if e != nil {
+		return nil, e
+	}
+	s, e := newStore(dir)
 	if e != nil {
 		return nil, e
 	}

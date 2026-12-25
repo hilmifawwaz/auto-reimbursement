@@ -1,8 +1,10 @@
-# Nota Dinas
+# Notadin
 
-**Nota Dinas** adalah aplikasi desktop macOS yang membantu tim HRD memeriksa pengajuan penggantian biaya (*reimbursement*) perjalanan dinas karyawan. HRD dapat mencocokkan nominal yang diajukan dengan total nota dalam rupiah, menelusuri selisih, dan meninjau pengeluaran yang perlu diklarifikasi sebelum memutuskan penggantian biaya.
+*Dari Nota Jadi Data.*
 
-## Cara Nota Dinas membantu HRD
+**Notadin** adalah aplikasi desktop macOS yang membantu tim HRD memeriksa pengajuan penggantian biaya (*reimbursement*) perjalanan dinas karyawan. HRD dapat mencocokkan nominal yang diajukan dengan total nota dalam rupiah, menelusuri selisih, dan meninjau pengeluaran yang perlu diklarifikasi sebelum memutuskan penggantian biaya.
+
+## Cara Notadin membantu HRD
 
 1. **Membaca bukti pengeluaran.** HRD memasukkan nama karyawan, kota asal dan tujuan, tanggal berangkat dan pulang, serta nominal pengajuan. Aplikasi memisahkan area nota yang memiliki jarak cukup jelas pada setiap halaman. Tesseract membaca setiap area di Mac sambil HRD melanjutkan pekerjaan lain. HRD dapat mengisi rincian transaksi secara manual atau menggunakan model AI yang dikonfigurasi perusahaan.
 2. **Mencocokkan nominal.** Aplikasi menjumlahkan nota yang disertakan, menghitung selisih dengan pengajuan, dan mengecualikan salinan file yang identik dalam pengajuan yang sama. Total ditandai sementara jika masih ada nota yang menunggu pemrosesan atau keputusan izin AI.
@@ -12,9 +14,9 @@ Sebagai contoh, pembelian makanan KAI seharga Rp55.000 dalam perjalanan Yogyakar
 
 ## Pelindungan data pribadi dan UU PDP
 
-Nota Dinas menerapkan sejumlah langkah teknis untuk mendukung prinsip dalam [Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)](https://peraturan.bpk.go.id/Download/224884/UU_Nomor_27_Tahun_2022.pdf).
+Notadin menerapkan sejumlah langkah teknis untuk mendukung prinsip dalam [Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)](https://peraturan.bpk.go.id/Download/224884/UU_Nomor_27_Tahun_2022.pdf).
 
-| Prinsip dan rujukan | Penerapan di Nota Dinas |
+| Prinsip dan rujukan | Penerapan di Notadin |
 | --- | --- |
 | Pembatasan dan tujuan pemrosesan (Pasal 16 ayat (2) huruf a dan b) | Antarmuka, backend, SQLite, dan OCR berjalan di Mac. Tanpa konfigurasi AI, HRD dapat menyelesaikan pemeriksaan secara offline. |
 | Akurasi data (Pasal 16 ayat (2) huruf d) | HRD dapat membandingkan hasil pembacaan dengan nota asli dan memperbaiki rincian transaksi. Aplikasi menghitung ulang total setelah koreksi. |
@@ -28,7 +30,9 @@ Jika tidak dicentang, aplikasi menjalankan OCR lokal dahulu. Pada detail pengaju
 
 Untuk menjaga seluruh pemrosesan di Mac, gunakan mode manual atau model yang berjalan di perangkat yang sama tanpa meneruskan data ke layanan lain. Jika memakai server perusahaan, periksa tujuan pemrosesan, akses, pencatatan, dan retensi data di server tersebut.
 
-**Penyimpanan lokal.** Database, hasil OCR, dan salinan nota berada di `~/Library/Application Support/Nota Dinas/`. Aplikasi menyimpan API key aktif di SQLite menggunakan AES-256-GCM dengan nonce acak dan mengikatnya ke provider serta URL server. Kunci enkripsi acak 32 byte berada di file `.masterkey` dengan izin `0600` pada folder tersebut. Akses ke database sekaligus file kunci memungkinkan dekripsi. Lindungi keduanya, termasuk salinan cadangannya.
+**Penyimpanan lokal.** Database, hasil OCR, dan salinan nota berada di `~/Library/Application Support/Notadin/`. Aplikasi menyimpan API key aktif di SQLite menggunakan AES-256-GCM dengan nonce acak dan mengikatnya ke provider serta URL server. Kunci enkripsi acak 32 byte berada di file `.masterkey` dengan izin `0600` pada folder tersebut. Akses ke database sekaligus file kunci memungkinkan dekripsi. Lindungi keduanya, termasuk salinan cadangannya.
+
+**Pembaruan ke Notadin.** Jika folder Notadin belum ada, aplikasi tetap menggunakan folder data versi lama di `~/Library/Application Support/` agar riwayat dan API key tetap tersedia. Mode development dan production tetap menggunakan folder yang terpisah.
 
 **Pembaruan dari versi Keychain.** Buka **Pengaturan**, masukkan kembali API key satu kali, lalu simpan. Aplikasi tidak membaca atau menghapus entri Keychain lama. Jika file kunci hilang, masukkan ulang API key agar aplikasi dapat membuat kunci baru. Mengosongkan kolom API key dan menonaktifkan penggunaan key tersimpan saat menyimpan pengaturan menghapus kredensial aktif. Mengganti provider atau URL juga tidak meneruskan key sebelumnya.
 
@@ -36,7 +40,7 @@ Untuk menjaga seluruh pemrosesan di Mac, gunakan mode manual atau model yang ber
 
 ## Instalasi
 
-Build lokal ini menargetkan Apple Silicon dengan macOS 26. Ekstrak `bin/NotaDinas.zip`, pindahkan **Nota Dinas.app** ke Applications dan buka. Mesin Tesseract ditautkan secara statis. Data bahasa Indonesia dan Inggris ada dalam bundle. Pengguna akhir tidak perlu memasang Homebrew, Go atau Tesseract.
+Build lokal ini menargetkan Apple Silicon dengan macOS 26. Ekstrak `bin/Notadin.zip`, pindahkan **Notadin.app** ke Applications dan buka. Mesin Tesseract ditautkan secara statis. Data bahasa Indonesia dan Inggris ada dalam bundle. Pengguna akhir tidak perlu memasang Homebrew, Go atau Tesseract.
 
 Build memakai tanda tangan ad hoc. Gatekeeper dapat memblokir salinan dari perangkat lain. Untuk distribusi perusahaan, gunakan sertifikat Developer ID, notarization dan uji di seluruh versi macOS sasaran. Library Homebrew di mesin build dapat menargetkan versi minor macOS yang lebih baru.
 
@@ -77,12 +81,12 @@ wails3 dev
 
 Wails memantau file Go (kecuali tes), HTML, CSS dan JavaScript. Setiap perubahan memicu build ulang serta restart aplikasi karena UI disematkan dalam executable. Simpan formulir sebelum mengubah kode. Tidak diperlukan Vite atau npm. Hentikan dengan Ctrl+C.
 
-Mode development menggunakan `bin/NotaDinasDev.app`, data terpisah di `~/Library/Application Support/NotaDinasDev/`, dan file `.masterkey` tersendiri. Kedua mode memuat data bahasa dari Resources di dalam bundle masing-masing.
+Mode development menggunakan `bin/NotadinDev.app`, data terpisah di `~/Library/Application Support/NotadinDev/`, dan file `.masterkey` tersendiri. Kedua mode memuat data bahasa dari Resources di dalam bundle masing-masing.
 
 | Perintah | Hasil |
 | --- | --- |
-| `wails3 build` | Build production di `bin/Nota Dinas.app` |
-| `wails3 package` | Build production dan arsip `bin/NotaDinas.zip` |
+| `wails3 build` | Build production di `bin/Notadin.app` |
+| `wails3 package` | Build production dan arsip `bin/Notadin.zip` |
 | `wails3 task test` | Pengujian Go dengan dependensi OCR |
 
 ## Build dan pengujian

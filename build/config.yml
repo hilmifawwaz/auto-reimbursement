@@ -1,7 +1,7 @@
 version: '3'
 info:
-  productName: Nota Dinas
-  productIdentifier: id.notadinas.desktop
+  productName: Notadin
+  productIdentifier: id.notadin.desktop
   version: '0.1.0'
 
 dev_mode:

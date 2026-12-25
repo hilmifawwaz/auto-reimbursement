@@ -127,3 +127,27 @@ func TestProcessing(t *testing.T) {
 		t.Fatal(a)
 	}
 }
+
+func TestDataDir(t *testing.T) {
+	for folder, legacy := range map[string]string{"Notadin": "Nota Dinas", "NotadinDev": "NotaDinasDev"} {
+		root := t.TempDir()
+		check := func(want string) {
+			t.Helper()
+			if got, err := dataDir(root, folder); err != nil || got != filepath.Join(root, want) {
+				t.Fatalf("dataDir(%q) = %q, %v, want %q", folder, got, err, want)
+			}
+		}
+		check(folder)
+		if err := os.Mkdir(filepath.Join(root, legacy), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, legacy, "data.sqlite"), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		check(legacy)
+		if err := os.Mkdir(filepath.Join(root, folder), 0700); err != nil {
+			t.Fatal(err)
+		}
+		check(folder)
+	}
+}

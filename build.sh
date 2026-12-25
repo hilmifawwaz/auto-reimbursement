@@ -2,13 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 mode=${1:-package}
-app="bin/Nota Dinas.app"
+app="bin/Notadin.app"
 case "$mode" in
-  dev|run) app="bin/NotaDinasDev.app" ;;
+  dev|run) app="bin/NotadinDev.app" ;;
   build|package|test) ;;
   *) echo "Usage: $0 [dev|run|build|package|test]" >&2; exit 2 ;;
 esac
-exe="$app/Contents/MacOS/NotaDinas"
+exe="$app/Contents/MacOS/Notadin"
 if [[ $mode == run ]]; then
   # Wails sets a Vite URL, but this project embeds its frontend.
   unset FRONTEND_DEVSERVER_URL
@@ -27,8 +27,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/tessdata"
 cp "$TESSDATA_PREFIX"/{ind.traineddata,eng.traineddata,LICENSE} "$app/Contents/Resources/tessdata/"
 cp Info.plist "$app/Contents/"
 if [[ $mode == dev ]]; then
-  plutil -replace CFBundleIdentifier -string id.notadinas.desktop.dev "$app/Contents/Info.plist"
-  go build -ldflags="-X main.dataFolder=NotaDinasDev -extldflags=-mmacosx-version-min=26.0" -o "$exe" .
+  plutil -replace CFBundleIdentifier -string id.notadin.desktop.dev "$app/Contents/Info.plist"
+  go build -ldflags="-X main.dataFolder=NotadinDev -extldflags=-mmacosx-version-min=26.0" -o "$exe" .
   exit
 fi
 licenses="$app/Contents/Resources/Licenses"
@@ -43,5 +43,5 @@ if otool -L "$exe" | grep -E 'homebrew|/usr/local'; then exit 1; fi
 codesign --force -s - "$app"
 codesign --verify --deep --strict "$app"
 if [[ $mode == package ]]; then
-  ditto -c -k --keepParent "$app" bin/NotaDinas.zip
+  ditto -c -k --keepParent "$app" bin/Notadin.zip
 fi
