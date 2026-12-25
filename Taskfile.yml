@@ -1,0 +1,22 @@
+version: '3'
+
+tasks:
+  dev:build:
+    desc: Build aplikasi development dengan UI dan OCR lokal
+    cmds:
+      - ./build.sh dev
+
+  build:
+    desc: Build aplikasi macOS production
+    cmds:
+      - ./build.sh build
+
+  package:
+    desc: Build dan kemas aplikasi macOS sebagai ZIP
+    cmds:
+      - ./build.sh package
+
+  test:
+    desc: Jalankan pengujian Go dengan Tesseract
+    cmds:
+      - ./build.sh test

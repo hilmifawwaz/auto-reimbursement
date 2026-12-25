@@ -1,0 +1,21 @@
+version: '3'
+info:
+  productName: Nota Dinas
+  productIdentifier: id.notadinas.desktop
+  version: '0.1.0'
+
+dev_mode:
+  root_path: .
+  log_level: info
+  debounce: 800
+  ignore:
+    dir: [.git, bin, .cache, .task, node_modules]
+    file: ['*_test.go', .DS_Store]
+    watched_extension: ['*.go', '*.js', '*.html', '*.css', '*.mod', '*.sum', '*.plist', '*.sh']
+    git_ignore: true
+  executes:
+    - cmd: wails3 task dev:build
+      type: blocking
+    - cmd: ./build.sh run
+      type: primary
+      exit_policy: shutdown
